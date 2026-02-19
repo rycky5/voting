@@ -1,0 +1,16 @@
+voting_system.settings:
+  type: config_object
+  label: 'Voting System Settings'
+  mapping:
+    voting_enabled:
+      type: boolean
+      label: 'Enable voting globally'
+    api_key_required:
+      type: boolean
+      label: 'Require API key for external API'
+    api_key:
+      type: string
+      label: 'API key for external access'
+    votes_per_page:
+      type: integer
+      label: 'Votes per page in admin listing'

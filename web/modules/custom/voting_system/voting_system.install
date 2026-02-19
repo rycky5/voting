@@ -1,0 +1,239 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the Voting System module.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function voting_system_schema(): array {
+  $schema = [];
+
+  $schema['voting_question'] = [
+    'description' => 'Stores voting questions.',
+    'fields' => [
+      'id' => [
+        'description' => 'Primary Key: Unique question ID.',
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'uuid' => [
+        'description' => 'Unique identifier for the question.',
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'title' => [
+        'description' => 'Question title.',
+        'type' => 'varchar',
+        'length' => 512,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'description' => [
+        'description' => 'Question description.',
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+      ],
+      'show_results' => [
+        'description' => 'Whether to show vote totals after voting.',
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 1,
+      ],
+      'voting_enabled' => [
+        'description' => 'Whether voting is enabled for this question.',
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 1,
+      ],
+      'status' => [
+        'description' => 'Published status.',
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 1,
+      ],
+      'created' => [
+        'description' => 'Timestamp when the question was created.',
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'changed' => [
+        'description' => 'Timestamp when the question was last changed.',
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'uid' => [
+        'description' => 'The user ID of the question author.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'uuid' => ['uuid'],
+    ],
+    'indexes' => [
+      'status' => ['status'],
+      'voting_enabled' => ['voting_enabled'],
+    ],
+  ];
+
+  $schema['voting_option'] = [
+    'description' => 'Stores voting options for questions.',
+    'fields' => [
+      'id' => [
+        'description' => 'Primary Key: Unique option ID.',
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'question_id' => [
+        'description' => 'Foreign key to voting_question.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'title' => [
+        'description' => 'Option title.',
+        'type' => 'varchar',
+        'length' => 512,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'description' => [
+        'description' => 'Option description.',
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+      ],
+      'image_fid' => [
+        'description' => 'File ID of the option image.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'default' => NULL,
+      ],
+      'weight' => [
+        'description' => 'Ordering weight.',
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'question_id' => ['question_id'],
+      'weight' => ['question_id', 'weight'],
+    ],
+    'foreign keys' => [
+      'question' => [
+        'table' => 'voting_question',
+        'columns' => ['question_id' => 'id'],
+      ],
+    ],
+  ];
+
+  $schema['voting_vote'] = [
+    'description' => 'Stores individual votes.',
+    'fields' => [
+      'id' => [
+        'description' => 'Primary Key: Unique vote ID.',
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'question_id' => [
+        'description' => 'Foreign key to voting_question.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'option_id' => [
+        'description' => 'Foreign key to voting_option.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'uid' => [
+        'description' => 'User ID who voted (0 for anonymous).',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'voter_token' => [
+        'description' => 'Unique token for anonymous voter identification.',
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => FALSE,
+        'default' => NULL,
+      ],
+      'ip_address' => [
+        'description' => 'IP address of the voter.',
+        'type' => 'varchar',
+        'length' => 45,
+        'not null' => FALSE,
+        'default' => NULL,
+      ],
+      'created' => [
+        'description' => 'Timestamp when the vote was cast.',
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,      ],
+    ],    'primary key' => ['id'],
+    'unique keys' => [
+      // Prevents anonymous/external voters with a token from voting twice.
+      // MySQL treats each NULL as distinct, so this key only enforces
+      // uniqueness when voter_token IS NOT NULL (i.e. anonymous API callers).
+      'token_question' => ['voter_token', 'question_id'],
+    ],
+    'indexes' => [
+      'question_id' => ['question_id'],
+      'option_id' => ['option_id'],
+      'uid' => ['uid'],
+    ],
+    'foreign keys' => [
+      'question' => [
+        'table' => 'voting_question',
+        'columns' => ['question_id' => 'id'],
+      ],
+      'option' => [
+        'table' => 'voting_option',
+        'columns' => ['option_id' => 'id'],
+      ],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Implements hook_install().
+ */
+function voting_system_install(): void {
+  \Drupal::logger('voting_system')->info('Voting System module installed.');
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function voting_system_uninstall(): void {
+  \Drupal::configFactory()->getEditable('voting_system.settings')->delete();
+  \Drupal::logger('voting_system')->info('Voting System module uninstalled.');
+}

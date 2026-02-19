@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * @file
+ * Voting System module hooks.
+ */
+
+/**
+ * Implements hook_theme().
+ */
+function voting_system_theme(): array {
+  return [
+    'voting_question' => [
+      'variables' => [
+        'question'     => NULL,
+        'options'      => [],
+        'voted'        => FALSE,
+        'results'      => [],
+        'show_results' => FALSE,
+        'total_votes'  => 0,
+        'form'         => NULL,
+      ],
+      'template' => 'voting-question',
+    ],
+    'voting_results' => [
+      'variables' => [
+        'question'     => NULL,
+        'results'      => [],
+        'total_votes'  => 0,
+        'show_results' => FALSE,
+      ],
+      'template' => 'voting-results',
+    ],
+  ];
+}

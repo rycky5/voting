@@ -1,0 +1,9 @@
+name: 'Voting System'
+type: module
+description: 'A simple voting system with admin interface, user voting UI, and external API.'
+package: 'Voting System'
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:user
+  - drupal:system
+  - drupal:file

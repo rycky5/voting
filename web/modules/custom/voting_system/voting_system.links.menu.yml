@@ -1,0 +1,12 @@
+voting_system.admin:
+  title: 'Voting System'
+  description: 'Manage voting questions and settings.'
+  route_name: voting_system.admin_questions
+  parent: system.admin
+  weight: 50
+
+voting_system.settings:
+  title: 'Settings'
+  route_name: voting_system.settings
+  parent: voting_system.admin
+  weight: 10

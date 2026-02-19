@@ -1,0 +1,86 @@
+{#
+  voting-question.html.twig
+  Variables: question, options, voted, form
+#}
+<div class="vs-page">
+
+  {# ── Hero ──────────────────────────────────────────────── #}
+  <div class="vs-hero">
+    <div class="vs-hero__eyebrow">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+      Open Voting
+    </div>
+    <h1 class="vs-hero__title">{{ question.title }}</h1>
+    {% if question.description %}
+      <p class="vs-hero__sub">{{ question.description }}</p>
+    {% endif %}
+  </div>
+
+  {# ── Content ────────────────────────────────────────────── #}
+  <div class="vs-content">
+    <div class="vs-card">
+
+      {% if voted %}
+        {# ── Already voted ─────────────────────────────────── #}
+        <div class="vs-card__body">
+          <div class="vs-empty">
+            <div style="font-size:2.5rem;margin-bottom:.5rem;">✅</div>
+            <strong>Thanks for your vote!</strong><br>
+            You have already voted on this question.
+          </div>
+        </div>
+
+      {% else %}
+        {# ── Option grid ────────────────────────────────────── #}
+        <div class="vs-card__body">
+          <p class="vs-label">Choose one option</p>
+
+          <div class="vs-grid" id="vs-option-grid">
+            {% for option in options %}
+              <div class="vs-option"
+                   data-option-id="{{ option.id }}"
+                   role="button"
+                   tabindex="0"
+                   aria-label="{{ option.title }}">
+
+                <span class="vs-option__check" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+
+                {% if option.image_url %}
+                  <div class="vs-option__img">
+                    <img src="{{ option.image_url }}" alt="{{ option.title }}" loading="lazy">
+                  </div>
+                {% endif %}
+
+                <div class="vs-option__body">
+                  <p class="vs-option__name">{{ option.title }}</p>
+                  {% if option.description %}
+                    <p class="vs-option__desc">{{ option.description }}</p>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          {# Drupal form (radios hidden, submit hidden — we intercept) #}
+          <div class="vs-drupal-form" id="vs-drupal-form" style="display:none">
+            {{ form }}
+          </div>
+
+          <div class="vs-submit-row">
+            <span class="vs-submit-hint" id="vs-hint">
+              Select an option to continue
+            </span>
+            <button type="button" class="vs-btn vs-btn-primary" id="vs-vote-btn" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              Confirm Vote
+            </button>
+          </div>
+        </div>
+
+      {% endif %}
+    </div>
+  </div>
+
+</div>

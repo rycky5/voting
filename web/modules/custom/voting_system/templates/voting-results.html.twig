@@ -1,0 +1,110 @@
+{#
+  voting-results.html.twig
+  Variables: question, results (show_results, total_votes, options[{id,title,description,image_url,votes,percentage}])
+#}
+<div class="vs-page">
+
+  {# ── Hero ──────────────────────────────────────────────── #}
+  <div class="vs-hero">
+    <div class="vs-hero__eyebrow">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Live Results
+    </div>
+    <h1 class="vs-hero__title">{{ question.title }}</h1>
+    {% if question.description %}
+      <p class="vs-hero__sub">{{ question.description }}</p>
+    {% endif %}
+  </div>
+
+  {# ── Content ────────────────────────────────────────────── #}
+  <div class="vs-content">
+    <div class="vs-card">
+
+      {% if results.show_results %}
+        <div class="vs-card__body">
+
+          {# ── Stats strip ───────────────────────────────── #}
+          <div class="vs-stats-row">
+            <div class="vs-stat">
+              <div class="vs-stat__val">{{ results.total_votes }}</div>
+              <div class="vs-stat__key">Total votes</div>
+            </div>
+            <div class="vs-stat">
+              <div class="vs-stat__val">{{ results.options|length }}</div>
+              <div class="vs-stat__key">Options</div>
+            </div>
+          </div>
+
+          <p class="vs-label">Standings</p>
+
+          {# ── Result rows ───────────────────────────────── #}
+          <div class="vs-results-list">
+            {% for option in results.options %}
+              {% set is_winner = loop.first %}
+              <div class="vs-rrow{% if is_winner %} vs-rrow--winner{% endif %}">
+                <div class="vs-rrow__inner">
+
+                  {% if option.image_url %}
+                    <div class="vs-rrow__thumb">
+                      <img src="{{ option.image_url }}" alt="{{ option.title }}" loading="lazy">
+                    </div>
+                  {% endif %}
+
+                  <div class="vs-rrow__info">
+                    <p class="vs-rrow__name">
+                      {% if is_winner %}<span class="vs-rrow__crown">���</span>{% endif %}
+                      {{ option.title }}
+                    </p>
+                    <div class="vs-bar">
+                      <div class="vs-bar__track">
+                        <div class="vs-bar__fill{% if is_winner %} vs-bar__fill--win{% endif %}"
+                             data-pct="{{ option.percentage }}"
+                             style="width:0%">
+                        </div>
+                      </div>
+                      <span class="vs-bar__pct{% if is_winner %} vs-bar__pct--win{% endif %}">
+                        {{ option.percentage }}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="vs-rrow__votes">
+                    <strong>{{ option.votes }}</strong>
+                    votes
+                  </div>
+
+                </div>
+              </div>
+            {% else %}
+              <div class="vs-empty">No votes yet — be the first!</div>
+            {% endfor %}
+          </div>
+
+        </div>
+
+        {# ── Footer actions ───────────────────────────────── #}
+        <div class="vs-foot">
+          <a href="{{ path('voting_system.vote', {'question_id': question.id}) }}"
+             class="vs-btn vs-btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Vote now
+          </a>
+          <a href="{{ path('voting_system.admin_questions') }}"
+             class="vs-btn vs-btn-ghost">
+            ← All questions
+          </a>
+        </div>
+
+      {% else %}
+        <div class="vs-card__body">
+          <div class="vs-empty">
+            <div style="font-size:2.5rem;margin-bottom:.5rem;">���</div>
+            Results are not available yet.
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>

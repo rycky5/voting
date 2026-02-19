@@ -1,0 +1,4 @@
+voting_enabled: true
+api_key_required: false
+api_key: ''
+votes_per_page: 25

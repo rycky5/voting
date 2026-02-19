@@ -1,0 +1,80 @@
+name: voting-system
+recipe: drupal10
+config:
+  webroot: web
+  php: '8.2'
+  xdebug: false
+
+services:  # Use compose type with official mariadb image — bypasses Lando's Bitnami
+  # wrapper which pulls unavailable bitnami/mariadb images from Docker Hub.
+  # Lando injects /lando-entrypoint.sh which runs userperms then execs our
+  # command. We set command to docker-entrypoint.sh so it runs MariaDB's own
+  # init (creates data dir, creates DB/user) then starts mysqld.
+  database:
+    type: compose
+    services:
+      image: mariadb:10.6
+      user: root
+      command: /usr/local/bin/docker-entrypoint.sh mysqld
+      environment:
+        MARIADB_ROOT_PASSWORD: root
+        MARIADB_DATABASE: drupal
+        MARIADB_USER: drupal
+        MARIADB_PASSWORD: drupal
+      volumes:
+        - mysql_data:/var/lib/mysql
+        - ./.lando/mysql.cnf:/etc/mysql/conf.d/custom.cnf:ro
+      ports:
+        - '3306'
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 10s
+        timeout: 5s
+        retries: 10
+        start_period: 60s
+    volumes:
+      mysql_data: {}
+
+  appserver:
+    type: php:8.2
+    build_as_root:
+      - apt-get update -y && apt-get install -y libpng-dev
+    overrides:
+      environment:
+        DRUSH_OPTIONS_URI: 'http://voting-system.lndo.site'
+        DB_HOST: database
+        DB_PORT: '3306'
+        DB_NAME: drupal
+        DB_USER: drupal
+        DB_PASSWORD: drupal
+
+  mailhog:
+    type: mailhog
+    hogfrom:
+      - appserver
+
+tooling:
+  drush:
+    service: appserver
+    cmd: /app/vendor/bin/drush
+  composer:
+    service: appserver
+  phpunit:
+    service: appserver
+    cmd: /app/vendor/bin/phpunit
+  db-export:
+    service: database
+    cmd: mysqldump -u drupal -pdrupal drupal
+    user: root
+  db-import:
+    service: database
+    cmd: mysql -u drupal -pdrupal drupal
+  mysql:
+    service: database
+    cmd: mysql -u drupal -pdrupal drupal
+
+proxy:
+  appserver:
+    - voting-system.lndo.site
+  mailhog:
+    - mail.voting-system.lndo.site:8025

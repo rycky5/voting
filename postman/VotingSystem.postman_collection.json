@@ -1,0 +1,382 @@
+{
+  "info": {
+    "name": "Voting System API",
+    "_postman_id": "voting-system-api-v1",
+    "description": "External REST API endpoints for the Drupal Voting System module.\n\n## Base URL\n`http://voting-system.lndo.site`\n\n## Authentication\nIf API key authentication is enabled in settings, include the key in:\n- Header: `X-API-Key: <your-key>`\n- OR: `Authorization: Bearer <your-key>`\n\n## Anonymous Voter Tracking\nFor anonymous votes via API, include a `voter_token` in the request body or `X-Voter-Token` header to uniquely identify the voter.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://voting-system.lndo.site",
+      "type": "string",
+      "description": "Base URL of the Drupal site"
+    },
+    {
+      "key": "api_key",
+      "value": "",
+      "type": "string",
+      "description": "API key (only required if API key authentication is enabled)"
+    },
+    {
+      "key": "question_id",
+      "value": "1",
+      "type": "string",
+      "description": "ID of the question to interact with"
+    },
+    {
+      "key": "voter_token",
+      "value": "anonymous-voter-abc123",
+      "type": "string",
+      "description": "Unique token for anonymous voter identification"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Get All Questions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has success status', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('success');",
+              "});",
+              "",
+              "pm.test('Data is an array', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.data).to.be.an('array');",
+              "});",
+              "",
+              "pm.test('Meta contains total count', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.meta).to.have.property('total');",
+              "});",
+              "",
+              "// Auto-set question_id from first result",
+              "const json = pm.response.json();",
+              "if (json.data && json.data.length > 0) {",
+              "    pm.collectionVariables.set('question_id', json.data[0].id);",
+              "    console.log('Set question_id to:', json.data[0].id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "disabled": true,
+            "description": "Enable if API key is required"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/voting/questions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "voting", "questions"]
+        },
+        "description": "Returns all active, voting-enabled questions.\n\n**Response:** Array of question objects with id, uuid, title, description, voting_enabled, show_results, created."
+      }
+    },
+    {
+      "name": "2. Get Single Question",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has success status', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('success');",
+              "});",
+              "",
+              "pm.test('Data has question fields', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.data).to.have.property('id');",
+              "    pm.expect(json.data).to.have.property('title');",
+              "    pm.expect(json.data).to.have.property('options');",
+              "});",
+              "",
+              "pm.test('Options is an array with at least 2 items', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.data.options).to.be.an('array');",
+              "    pm.expect(json.data.options.length).to.be.at.least(2);",
+              "});",
+              "",
+              "// Save first option_id for voting test",
+              "const json = pm.response.json();",
+              "if (json.data && json.data.options && json.data.options.length > 0) {",
+              "    pm.collectionVariables.set('option_id', json.data.options[0].id);",
+              "    console.log('Set option_id to:', json.data.options[0].id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/voting/questions/{{question_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "voting", "questions", "{{question_id}}"]
+        },
+        "description": "Returns a single question with all its answer options.\n\n**Path Parameter:**\n- `question_id`: The numeric ID of the question.\n\n**Response:** Question object including `options` array, each with id, title, description, image_url, weight."
+      }
+    },
+    {
+      "name": "3. Cast Vote",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 201 (vote recorded) or 409 (already voted)', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([201, 409, 403, 401]);",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    pm.test('Vote was recorded successfully', function () {",
+              "        const json = pm.response.json();",
+              "        pm.expect(json.status).to.eql('success');",
+              "        pm.expect(json.data.voted).to.be.true;",
+              "    });",
+              "}",
+              "",
+              "if (pm.response.code === 409) {",
+              "    pm.test('Already voted error code returned', function () {",
+              "        const json = pm.response.json();",
+              "        pm.expect(json.error.code).to.eql('ALREADY_VOTED');",
+              "    });",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "disabled": true
+          },
+          {
+            "key": "X-Voter-Token",
+            "value": "{{voter_token}}",
+            "description": "Unique token to identify the voter (for anonymous users)"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"option_id\": {{option_id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/voting/questions/{{question_id}}/vote",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "voting", "questions", "{{question_id}}", "vote"]
+        },
+        "description": "Casts a vote for the specified option.\n\n**Request Body:**\n```json\n{\n  \"option_id\": 1\n}\n```\n\n**Headers:**\n- `X-Voter-Token`: Unique identifier for anonymous voters.\n\n**Response codes:**\n- `201`: Vote recorded successfully.\n- `409`: Already voted (duplicate).\n- `403`: Voting disabled.\n- `401`: Authentication required.\n- `422`: Validation error (missing option_id).\n- `404`: Question not found."
+      }
+    },
+    {
+      "name": "4. Get Results",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200 or 403', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    pm.test('Response has results data', function () {",
+              "        const json = pm.response.json();",
+              "        pm.expect(json.status).to.eql('success');",
+              "        pm.expect(json.data).to.have.property('results');",
+              "    });",
+              "}",
+              "",
+              "if (pm.response.code === 403) {",
+              "    pm.test('Results restricted until vote cast', function () {",
+              "        const json = pm.response.json();",
+              "        pm.expect(json.error.code).to.eql('RESULTS_RESTRICTED');",
+              "    });",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/voting/questions/{{question_id}}/results",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "voting", "questions", "{{question_id}}", "results"]
+        },
+        "description": "Returns voting results for a question.\n\nResults visibility depends on the question's `show_results` configuration:\n- If `show_results` is TRUE: results are always visible.\n- If `show_results` is FALSE: results are only shown after the user has voted (403 otherwise).\n\n**Response:** Object with `question_id`, `question_title`, and `results` (show_results, total_votes, options with vote counts and percentages)."
+      }
+    },
+    {
+      "name": "Error Cases",
+      "item": [
+        {
+          "name": "Get Non-Existent Question (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Error code is NOT_FOUND', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.error.code).to.eql('NOT_FOUND');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": {
+              "raw": "{{base_url}}/api/v1/voting/questions/999999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "voting", "questions", "999999"]
+            }
+          }
+        },
+        {
+          "name": "Vote Without option_id (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Error code is VALIDATION_ERROR', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.error.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/voting/questions/{{question_id}}/vote",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "voting", "questions", "{{question_id}}", "vote"]
+            }
+          }
+        },
+        {
+          "name": "Vote With Invalid JSON (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Accept", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "not valid json{",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/voting/questions/{{question_id}}/vote",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "voting", "questions", "{{question_id}}", "vote"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

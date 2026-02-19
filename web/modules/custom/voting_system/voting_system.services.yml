@@ -1,0 +1,37 @@
+services:
+  voting_system.question_repository:
+    class: Drupal\voting_system\Repository\QuestionRepository
+    arguments:
+      - '@database'
+      - '@uuid'
+      - '@current_user'
+      - '@logger.channel.voting_system'
+      - '@cache.data'
+      - '@datetime.time'
+
+  voting_system.vote_repository:
+    class: Drupal\voting_system\Repository\VoteRepository
+    arguments:
+      - '@database'
+      - '@logger.channel.voting_system'
+      - '@datetime.time'
+
+  voting_system.voting_service:
+    class: Drupal\voting_system\Service\VotingService
+    arguments:
+      - '@voting_system.question_repository'
+      - '@voting_system.vote_repository'
+      - '@config.factory'
+      - '@logger.channel.voting_system'
+      - '@current_user'
+
+  voting_system.api_response:
+    class: Drupal\voting_system\Service\ApiResponseService
+    arguments:
+      - '@logger.channel.voting_system'
+
+  logger.channel.voting_system:
+    parent: logger.channel_base
+    arguments:
+      - 'voting_system'
+

@@ -1,0 +1,8 @@
+administer voting system:
+  title: 'Administer Voting System'
+  description: 'Create, edit and delete voting questions and configure settings.'
+  restrict access: true
+
+access voting system:
+  title: 'Access Voting System'
+  description: 'Participate in voting.'

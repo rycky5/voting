@@ -1,0 +1,111 @@
+voting_system.settings:
+  path: '/admin/config/voting-system'
+  defaults:
+    _form: '\Drupal\voting_system\Form\VotingSettingsForm'
+    _title: 'Voting System Settings'
+  requirements:
+    _permission: 'administer voting system'
+
+# Question admin routes
+voting_system.admin_questions:
+  path: '/admin/voting-system/questions'
+  defaults:
+    _controller: '\Drupal\voting_system\Controller\AdminQuestionController::list'
+    _title: 'Voting Questions'
+  requirements:
+    _permission: 'administer voting system'
+
+voting_system.question_add:
+  path: '/admin/voting-system/questions/add'
+  defaults:
+    _form: '\Drupal\voting_system\Form\QuestionForm'
+    _title: 'Add Question'
+    question_id: ~
+  requirements:
+    _permission: 'administer voting system'
+
+voting_system.question_edit:
+  path: '/admin/voting-system/questions/{question_id}/edit'
+  defaults:
+    _form: '\Drupal\voting_system\Form\QuestionForm'
+    _title: 'Edit Question'
+  requirements:
+    _permission: 'administer voting system'
+    question_id: '\d+'
+
+voting_system.question_delete:
+  path: '/admin/voting-system/questions/{question_id}/delete'
+  defaults:
+    _form: '\Drupal\voting_system\Form\QuestionDeleteForm'
+    _title: 'Delete Question'
+  requirements:
+    _permission: 'administer voting system'
+    question_id: '\d+'
+
+# User-facing routes
+voting_system.vote:
+  path: '/voting/{question_id}'
+  defaults:
+    _controller: '\Drupal\voting_system\Controller\VotingController::vote'
+    _title: 'Vote'
+  requirements:
+    _permission: 'access voting system'
+    question_id: '\d+'
+
+voting_system.vote_submit:
+  path: '/voting/{question_id}/submit'
+  defaults:
+    _form: '\Drupal\voting_system\Form\VoteForm'
+    _title: 'Cast Your Vote'
+  requirements:
+    _permission: 'access voting system'
+    question_id: '\d+'
+
+voting_system.results:
+  path: '/voting/{question_id}/results'
+  defaults:
+    _controller: '\Drupal\voting_system\Controller\VotingController::results'
+    _title: 'Voting Results'
+  requirements:
+    _permission: 'access voting system'
+    question_id: '\d+'
+
+# API routes
+voting_system.api.questions:
+  path: '/api/v1/voting/questions'
+  defaults:
+    _controller: '\Drupal\voting_system\Controller\VotingApiController::getQuestions'
+    _title: 'API: Get Questions'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
+voting_system.api.question:
+  path: '/api/v1/voting/questions/{question_id}'
+  defaults:
+    _controller: '\Drupal\voting_system\Controller\VotingApiController::getQuestion'
+    _title: 'API: Get Question'
+  requirements:
+    _access: 'TRUE'
+    question_id: '\d+'
+  methods: [GET]
+
+voting_system.api.vote:
+  path: '/api/v1/voting/questions/{question_id}/vote'
+  defaults:
+    _controller: '\Drupal\voting_system\Controller\VotingApiController::castVote'
+    _title: 'API: Cast Vote'
+  requirements:
+    _access: 'TRUE'
+    question_id: '\d+'
+  methods: [POST]
+
+voting_system.api.results:
+  path: '/api/v1/voting/questions/{question_id}/results'
+  defaults:
+    _controller: '\Drupal\voting_system\Controller\VotingApiController::getResults'
+    _title: 'API: Get Results'
+  requirements:
+    _access: 'TRUE'
+    question_id: '\d+'
+  methods: [GET]

@@ -1,0 +1,39 @@
+# Drupal
+/web/core
+/web/modules/contrib
+/web/themes/contrib
+/web/profiles/contrib
+/web/libraries
+/web/sites/default/files
+/web/sites/default/private
+/web/sites/default/settings.php
+/web/sites/default/settings.local.php
+/web/sites/default/services.yml
+
+# Composer
+/vendor
+/web/vendor
+
+# Lando
+.lando.local.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Node
+node_modules/
+
+# Keep database dump
+!database/voting_system.sql
+/drupal-core.tar.gz
+/composer.phar

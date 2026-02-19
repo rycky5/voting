@@ -1,0 +1,9 @@
+voting_ui:
+  version: VERSION
+  css:
+    theme:
+      css/voting_system.css: {}
+  js:
+    js/voting_system.js: {}
+  dependencies:
+    - core/drupal
